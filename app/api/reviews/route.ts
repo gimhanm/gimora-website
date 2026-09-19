@@ -33,13 +33,20 @@ function isMissingTableError(error: { code?: string; message?: string }, tableNa
 
 function getSupabaseClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  // Use the server key when available, but keep the reviews endpoint usable
+  // with the publishable/anon key when no service-role key was configured.
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!url || !key) {
     throw new Error('Supabase credentials are not configured')
   }
 
-  return createClient(url, key)
+  return createClient(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  })
 }
 
 function escapeHtml(text: string): string {
